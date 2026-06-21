@@ -1,6 +1,6 @@
 # nostr-infrastructure
 
-Self-hosted backend for the **nostr-core** frontend: a relay, NIP-96 media
+Self-hosted backend for the **slashnostr** frontend: a relay, NIP-96 media
 hosting + object storage, a cache, a database, a fast indexer + full-text search,
 ML spam filtering (HuggingFace DistilBERT), rate limiting, an admin website for
 access control, TLS, and backups.
