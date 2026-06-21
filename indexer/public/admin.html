@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>nostr-infrastructure · admin</title>
+  <style>
+    :root { color-scheme: light dark; }
+    body { font: 15px/1.5 system-ui, sans-serif; max-width: 720px; margin: 2rem auto; padding: 0 1rem; }
+    h1 { font-size: 1.3rem; } h2 { font-size: 1rem; margin-top: 1.6rem; }
+    input { font: inherit; padding: .45rem .6rem; border: 1px solid #8884; border-radius: 8px; }
+    button { font: inherit; padding: .45rem .7rem; border: 0; border-radius: 8px; background: #e7283a; color: #fff; cursor: pointer; }
+    .row { display: flex; gap: .5rem; align-items: center; margin: .35rem 0; }
+    .row input { flex: 1; }
+    ul { list-style: none; padding: 0; } li { display: flex; gap: .5rem; align-items: center; justify-content: space-between; padding: .35rem 0; border-bottom: 1px solid #8882; }
+    li button { background: #8883; color: inherit; }
+    code { background: #8882; padding: .1rem .3rem; border-radius: 4px; }
+    .muted { opacity: .7; font-size: .85rem; }
+  </style>
+</head>
+<body>
+  <h1>nostr-infrastructure · access control</h1>
+  <p class="muted">Configure which websites (Origins) and API keys may use the relay &amp; indexer API.</p>
+
+  <div class="row">
+    <input id="token" type="password" placeholder="Admin token (ADMIN_TOKEN)" />
+    <button onclick="load()">Unlock</button>
+  </div>
+  <p id="status" class="muted"></p>
+
+  <div id="panel" hidden>
+    <h2>Allowed websites (Origins)</h2>
+    <div class="row">
+      <input id="newOrigin" placeholder="https://app.example.com" />
+      <button onclick="addOrigin()">Add</button>
+    </div>
+    <ul id="origins"></ul>
+
+    <h2>API keys</h2>
+    <div class="row">
+      <input id="newKeyLabel" placeholder="label (optional)" />
+      <button onclick="addKey()">Generate key</button>
+    </div>
+    <ul id="keys"></ul>
+    <p class="muted">Web of Trust: <span id="wot"></span></p>
+  </div>
+
+  <script>
+    const tok = () => document.getElementById("token").value.trim();
+    const api = (path, opts = {}) =>
+      fetch("/admin/api" + path, {
+        ...opts,
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + tok() },
+      }).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); });
+
+    async function load() {
+      try {
+        const cfg = await api("/config");
+        document.getElementById("panel").hidden = false;
+        document.getElementById("status").textContent = "";
+        render(cfg);
+      } catch (e) { document.getElementById("status").textContent = "Unauthorized — check the token."; }
+    }
+    function render(cfg) {
+      const ol = document.getElementById("origins");
+      ol.innerHTML = "";
+      (cfg.origins || []).forEach((o) => {
+        const li = document.createElement("li");
+        li.innerHTML = `<code>${o}</code>`;
+        const b = document.createElement("button"); b.textContent = "Remove";
+        b.onclick = () => api("/origins", { method: "DELETE", body: JSON.stringify({ origin: o }) }).then(render);
+        li.appendChild(b); ol.appendChild(li);
+      });
+      if (!(cfg.origins || []).length) ol.innerHTML = "<li class='muted'>none — API is open to all origins</li>";
+      const kl = document.getElementById("keys");
+      kl.innerHTML = "";
+      (cfg.keys || []).forEach((k) => {
+        const li = document.createElement("li");
+        li.innerHTML = `<span><code>${k.api_key}</code> ${k.label ? "· " + k.label : ""}</span>`;
+        const b = document.createElement("button"); b.textContent = "Revoke";
+        b.onclick = () => api("/keys", { method: "DELETE", body: JSON.stringify({ key: k.api_key }) }).then(render);
+        li.appendChild(b); kl.appendChild(li);
+      });
+      if (!(cfg.keys || []).length) kl.innerHTML = "<li class='muted'>none — API requires no key</li>";
+      document.getElementById("wot").textContent = `${cfg.wot.mode} (${(cfg.wot.operators || []).length} operators)`;
+    }
+    const addOrigin = () => api("/origins", { method: "POST", body: JSON.stringify({ origin: document.getElementById("newOrigin").value.trim() }) }).then(render);
+    const addKey = () => api("/keys", { method: "POST", body: JSON.stringify({ label: document.getElementById("newKeyLabel").value.trim() }) }).then(render);
+  </script>
+</body>
+</html>

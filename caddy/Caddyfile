@@ -1,0 +1,26 @@
+# Caddy reverse proxy with automatic HTTPS (Let's Encrypt).
+# Enabled via `docker compose --profile tls up -d` once DOMAIN + ACME_EMAIL are set.
+#
+# Access control note: to restrict the relay to specific websites, point the
+# frontend at the indexer's access-controlled proxy  wss://api.$DOMAIN/relay
+# (origin allowlist + API key, managed in the admin site). The open strfry relay
+# below (relay.$DOMAIN) is for general nostr clients.
+
+{
+	email {$ACME_EMAIL}
+}
+
+# Open strfry relay (standard nostr clients).
+relay.{$DOMAIN} {
+	reverse_proxy relay:7777
+}
+
+# NIP-96 media server.
+media.{$DOMAIN} {
+	reverse_proxy media:3000
+}
+
+# Indexer API + access-controlled relay proxy (/relay) + admin site (/admin).
+api.{$DOMAIN} {
+	reverse_proxy indexer:8080
+}

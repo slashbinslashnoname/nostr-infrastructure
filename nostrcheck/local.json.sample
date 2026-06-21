@@ -1,0 +1,38 @@
+{
+  "_comment": "Sample nostrcheck-server config wired to this stack. nostrcheck generates/manages its own config on first run in the nostrcheck-config volume; use this as a reference and verify keys against https://github.com/quentintaranpino/nostrcheck-server/wiki/Configuration for your image version.",
+  "server": {
+    "host": "0.0.0.0",
+    "port": 3000,
+    "pubkey": "",
+    "tosFilePath": ""
+  },
+  "database": {
+    "host": "db",
+    "port": 3306,
+    "user": "nostrcheck",
+    "password": "mediapw_change_me",
+    "database": "nostrcheck"
+  },
+  "redis": {
+    "host": "cache",
+    "port": 6379,
+    "user": "",
+    "password": "redispw_change_me"
+  },
+  "storage": {
+    "type": "remote",
+    "local": { "mediaPath": "media/" },
+    "remote": {
+      "endpoint": "http://storage:9000",
+      "region": "us-east-1",
+      "bucketName": "media",
+      "s3ForcePathStyle": true,
+      "accessKeyId": "minioadmin",
+      "secretAccessKey": "minioadmin_change_me"
+    }
+  },
+  "media": {
+    "maxMBfilesize": 100,
+    "returnURL": "http://localhost:3001"
+  }
+}
